@@ -5,12 +5,14 @@ const productRepository = require('./repositories/productRepository');
 const businessRepository = require('./repositories/businessRepository');
 const userRepository = require('./repositories/userRepository');
 const locationRepository = require('./repositories/locationRepository');
+const phoneRepository = require('./repositories/phoneRepository');
 const saludRepository = require('./repositories/saludRepository');
 const productImageRepository = require('./repositories/productImageRepository');
 const eventRepository = require('./repositories/eventRepository');
 const authService = require('./services/authService');
 const businessService = require('./services/businessService');
 const locationService = require('./services/locationService');
+const phoneService = require('./services/phoneService');
 const productImageService = require('./services/productImageService');
 const qrService = require('./services/qrService');
 const menuService = require('./services/menuService');
@@ -42,11 +44,12 @@ function buildRepos(db) {
   const businesses = businessRepository(db);
   const users = userRepository(db);
   const locations = locationRepository(db);
+  const phones = phoneRepository(db);
   const salud = saludRepository(db);
   const productImages = productImageRepository(db);
   const events = eventRepository(db);
 
-  return { categories, products, businesses, users, locations, salud, productImages, events };
+  return { categories, products, businesses, users, locations, phones, salud, productImages, events };
 }
 
 function createContainer(config) {
@@ -87,6 +90,7 @@ function createContainer(config) {
     menu: menuService(),
     businesses: businessService({ repos, withTransaction, auth }),
     locations: locationService({ withTransaction }),
+    phones: phoneService({ withTransaction }),
     productImages: productImageService({ withTransaction, logger }),
     tablero: tableroService({ repos })
   };

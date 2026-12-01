@@ -32,6 +32,7 @@ function createTenantMiddleware({ repos }) {
     const categories = await repos.categories.forBusiness(business.id).listOrdered();
     const products = await repos.products.forBusiness(business.id).listActive();
     const locations = await repos.locations.forBusiness(business.id).getAll();
+    const phones = await repos.phones.forBusiness(business.id).getAll();
 
     // Las fotos de TODOS los productos en una sola consulta. Pedirlas producto
     // por producto serían decenas de consultas por visita al menú.
@@ -49,6 +50,7 @@ function createTenantMiddleware({ repos }) {
     req.categories = categories;
     req.products = products;
     req.locations = locations;
+    req.phones = phones;
     req.galerias = galerias;
 
     next();

@@ -248,6 +248,40 @@ function createApiRouter({ repos, services, logger }) {
     res.json({ ok: true });
   }));
 
+  // === TELÉFONOS (WhatsApp) ===
+  router.get('/phones', authRequired, asyncHandler(async (req, res) => {
+    const phones = await repos.phones.forBusiness(req.session.businessId).getAll();
+    res.json({ phones });
+  }));
+
+  // Mismo criterio que /locations: el invariante "exactamente un principal"
+  // abarca más de una fila, así que las tres escrituras pasan por el service.
+  router.post('/phones', authRequired, validate(schemas.newPhone), asyncHandler(async (req, res) => {
+    const { number, label, is_primary } = req.body;
+    const id = await services.phones.crear(req.session.businessId, {
+      number,
+      label,
+      isPrimary: is_primary
+    });
+    res.json({ ok: true, id, number, label, is_primary });
+  }));
+
+  router.put('/phones/:id', authRequired, requireIntParam('id'), validate(schemas.editPhone), asyncHandler(async (req, res) => {
+    const { number, label, is_primary } = req.body;
+    const afectó = await services.phones.actualizar(req.session.businessId, req.params.id, {
+      number,
+      label,
+      isPrimary: is_primary
+    });
+    requireAffected(afectó, 'Número no encontrado');
+    res.json({ ok: true });
+  }));
+
+  router.delete('/phones/:id', authRequired, requireIntParam('id'), asyncHandler(async (req, res) => {
+    await services.phones.eliminar(req.session.businessId, req.params.id);
+    res.json({ ok: true });
+  }));
+
   // === FOTOS DE PRODUCTO ===
   //
   // La galería es una tabla aparte, pero products.image sigue siendo la foto

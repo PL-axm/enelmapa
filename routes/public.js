@@ -11,7 +11,7 @@ function createPublicRouter({ services, config }) {
   const router = express.Router();
 
   router.get('*', (req, res) => {
-    const { business, businessHours, categories, products, locations, galerias } = req;
+    const { business, businessHours, categories, products, locations, phones, galerias } = req;
 
     // La fecha se calcula acá y se inyecta: el servicio es puro y no lee el
     // reloj. `config.zonaHoraria` es la del negocio, no la del servidor — si el
@@ -30,6 +30,7 @@ function createPublicRouter({ services, config }) {
       business,
       hours: businessHours,
       locations,
+      phones,
       menuData,
       // El skin se resuelve ACÁ, contra el registro de theme/templates.js, y no
       // en la vista con `business.menu_template` directo: eso último haría que

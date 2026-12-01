@@ -14,3 +14,6 @@ superadmin.zip
 
 # Secretos locales.
 .env
+
+# Config personal de Claude Code (permisos locales, no de equipo).
+.claude/settings.local.json

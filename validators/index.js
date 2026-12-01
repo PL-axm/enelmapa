@@ -220,6 +220,13 @@ const ubicación = z.object({
   is_primary: banderaBooleana
 });
 
+// === números de WhatsApp ===
+const telefono = z.object({
+  number: texto(50, 'El número'),
+  label: textoOpcional(60),
+  is_primary: banderaBooleana
+});
+
 const schemas = {
   // === categorías ===
   categoryName: z.object({
@@ -335,7 +342,11 @@ const schemas = {
   }).refine(
     (e) => e.tipo !== 'producto' || e.product_id !== undefined,
     { message: 'Falta el producto', path: ['product_id'] }
-  )
+  ),
+
+  // === números de WhatsApp ===
+  newPhone: telefono,
+  editPhone: telefono
 };
 
 module.exports = { schemas, SLUGS_RESERVADOS };

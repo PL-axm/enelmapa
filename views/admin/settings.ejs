@@ -65,6 +65,28 @@
   <button type="button" id="btnAddLocation" style="padding:10px 16px;background:#C8956C;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600">+ Agregar ubicación</button>
 </div>
 
+<div class="card">
+  <h3>Números de WhatsApp</h3>
+  <p style="font-size:13px;color:#6B6860;margin-bottom:16px">Agrega uno o más números de WhatsApp para que tus clientes elijan a cuál escribir</p>
+  <div id="phonesList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+    <% phones.forEach(function(ph) { %>
+      <div class="phone-item" data-phone-id="<%= ph.id %>" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid #E8E5DE;border-radius:8px;border-left:4px solid <%= ph.is_primary ? '#C8956C' : '#E8E5DE' %>">
+        <div>
+          <div style="font-weight:600;font-size:14px"><%= ph.label ? ph.label + ' — ' : '' %><%= ph.number %></div>
+          <% if (ph.is_primary) { %>
+            <span style="font-size:11px;background:#C8956C;color:#fff;padding:2px 8px;border-radius:4px;display:inline-block;margin-top:4px">Principal</span>
+          <% } %>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn-edit-phone" data-phone-id="<%= ph.id %>" data-number="<%= ph.number %>" data-label="<%= ph.label %>" data-primary="<%= ph.is_primary ? '1' : '0' %>" style="padding:6px 12px;font-size:12px;background:#E8E5DE;border:none;border-radius:6px;cursor:pointer">Editar</button>
+          <button type="button" class="btn-delete-phone" data-phone-id="<%= ph.id %>" style="padding:6px 12px;font-size:12px;background:#FFE0E0;border:none;border-radius:6px;cursor:pointer;color:#C84040">Quitar</button>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+  <button type="button" id="btnAddPhone" style="padding:10px 16px;background:#C8956C;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600">+ Agregar número</button>
+</div>
+
 
 <div class="card">
   <%# El diseño (layout) es un eje aparte del color y del tamaño: cualquier
@@ -296,6 +318,29 @@
   </div>
 </div>
 
+<!-- Modal para agregar/editar número de WhatsApp -->
+<div id="phoneModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;padding:24px;width:90%;max-width:400px">
+    <h3 style="margin-top:0">Agregar número</h3>
+    <div class="form-group">
+      <label>Número (sin +)</label>
+      <input type="text" id="phoneNumber" placeholder="573001234567">
+    </div>
+    <div class="form-group">
+      <label>Etiqueta (opcional)</label>
+      <input type="text" id="phoneLabel" placeholder="Ej: Pedidos, Domicilios">
+    </div>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input type="checkbox" id="phoneIsPrimary">
+      <span>Marcar como principal</span>
+    </label>
+    <div style="display:flex;gap:12px;margin-top:20px;justify-content:flex-end">
+      <button type="button" id="btnClosePhoneModal" style="padding:10px 16px;background:#E8E5DE;border:none;border-radius:6px;cursor:pointer">Cancelar</button>
+      <button type="button" id="btnSavePhone" style="padding:10px 16px;background:#C8956C;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <script>
 document.getElementById('settingsForm').addEventListener('submit', async function(e) {
   e.preventDefault();
@@ -398,6 +443,81 @@ document.querySelectorAll('.btn-edit-location').forEach(function(btn) {
 document.querySelectorAll('.btn-delete-location').forEach(function(btn) {
   btn.addEventListener('click', function() {
     deleteLocation(this.dataset.locationId);
+  });
+});
+
+// === NÚMEROS DE WHATSAPP ===
+var editingPhoneId = null;
+
+function showPhoneModal() {
+  editingPhoneId = null;
+  document.getElementById('phoneNumber').value = '';
+  document.getElementById('phoneLabel').value = '';
+  document.getElementById('phoneIsPrimary').checked = false;
+  document.querySelector('#phoneModal h3').textContent = 'Agregar número';
+  document.getElementById('phoneModal').style.display = 'flex';
+}
+
+function closePhoneModal() {
+  document.getElementById('phoneModal').style.display = 'none';
+  editingPhoneId = null;
+}
+
+async function savePhone() {
+  var number = document.getElementById('phoneNumber').value.trim();
+  var label = document.getElementById('phoneLabel').value.trim();
+  var isPrimary = document.getElementById('phoneIsPrimary').checked;
+
+  if (!number) {
+    alert('El número no puede estar vacío');
+    return;
+  }
+
+  var method, url;
+  if (editingPhoneId) {
+    method = 'PUT';
+    url = '/api/phones/' + editingPhoneId;
+  } else {
+    method = 'POST';
+    url = '/api/phones';
+  }
+
+  if (await apiFetch(url, {
+    method: method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ number: number, label: label, is_primary: isPrimary })
+  })) {
+    closePhoneModal();
+    location.reload();
+  }
+}
+
+async function deletePhone(phoneId) {
+  if (!confirm('¿Está seguro que desea eliminar este número?')) return;
+
+  if (await apiFetch('/api/phones/' + phoneId, { method: 'DELETE' })) {
+    location.reload();
+  }
+}
+
+document.getElementById('btnAddPhone').addEventListener('click', showPhoneModal);
+document.getElementById('btnClosePhoneModal').addEventListener('click', closePhoneModal);
+document.getElementById('btnSavePhone').addEventListener('click', savePhone);
+
+document.querySelectorAll('.btn-edit-phone').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    editingPhoneId = this.dataset.phoneId;
+    document.getElementById('phoneNumber').value = this.dataset.number;
+    document.getElementById('phoneLabel').value = this.dataset.label;
+    document.getElementById('phoneIsPrimary').checked = this.dataset.primary === '1';
+    document.querySelector('#phoneModal h3').textContent = 'Editar número';
+    document.getElementById('phoneModal').style.display = 'flex';
+  });
+});
+
+document.querySelectorAll('.btn-delete-phone').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    deletePhone(this.dataset.phoneId);
   });
 });
 </script>
